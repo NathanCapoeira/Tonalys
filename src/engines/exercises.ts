@@ -24,7 +24,7 @@ export function seededRandom(seed: number): Random {
   }
 }
 
-function pick<T>(items: readonly T[], random: Random): T {
+export function pick<T>(items: readonly T[], random: Random): T {
   if (!items.length) throw new RangeError('Nenhuma opção disponível')
   const value = random()
   if (!(value >= 0 && value < 1)) throw new RangeError('Valor aleatório fora de [0, 1)')

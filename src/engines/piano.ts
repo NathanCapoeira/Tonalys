@@ -68,7 +68,7 @@ export class PianoEngine {
         for (const voice of voices) voice.stop(context.currentTime)
         voices.clear()
       },
-      schedule: ({ notes, duration, velocity }, time) => {
+      schedule: ({ notes, duration, velocity, releaseWithinDuration }, time) => {
         for (const midi of notes) {
           const sample = samples.reduce((best, current) =>
             Math.abs(current.midi - midi) < Math.abs(best.midi - midi) ? current : best)
@@ -76,8 +76,15 @@ export class PianoEngine {
           const envelope = context.createGain()
           voice.buffer = sample.buffer.get() ?? null
           voice.playbackRate.value = 2 ** ((midi - sample.midi) / 12)
-          envelope.gain.setValueAtTime(velocity / Math.sqrt(notes.length), time)
-          envelope.gain.setTargetAtTime(0, time + duration, 0.05)
+          const level = velocity / Math.sqrt(notes.length)
+          envelope.gain.setValueAtTime(level, time)
+          const end = time + duration
+          if (releaseWithinDuration) {
+            envelope.gain.setValueAtTime(level, end - Math.min(0.035, duration / 2))
+            envelope.gain.linearRampToValueAtTime(0, end)
+          } else {
+            envelope.gain.setTargetAtTime(0, end, 0.05)
+          }
           voice.connect(envelope)
           Tone.connect(envelope, gain)
           voice.onended = () => {
@@ -87,7 +94,7 @@ export class PianoEngine {
           }
           voice.start(time)
           voices.add(voice)
-          voice.stop(time + duration + 0.3)
+          voice.stop(releaseWithinDuration ? end : end + 0.3)
         }
       },
     }
@@ -104,9 +111,21 @@ export class PianoEngine {
     this.stop()
     const request = this.revision
     await this.prepare()
-    if (request !== this.revision || !this.output) return false
-    scheduleAudio(this.output, events, Tone.immediate() + 0.035)
-    return true
+    if (request !== this.revision || !this.output) return undefined
+    const start = Tone.immediate() + 0.035
+    scheduleAudio(this.output, events, start)
+    const context = Tone.getContext().rawContext
+    return {
+      isCurrent: () => request === this.revision,
+      elapsed: () => {
+        // Use the output clock when supported so the frame follows the sound reaching the device.
+        const timestamp = 'getOutputTimestamp' in context ? context.getOutputTimestamp() : undefined
+        const time = timestamp?.contextTime && timestamp.performanceTime
+          ? Math.min(Tone.immediate(), timestamp.contextTime + (performance.now() - timestamp.performanceTime) / 1000)
+          : Tone.immediate()
+        return time - start
+      },
+    }
   }
 
   stop() {

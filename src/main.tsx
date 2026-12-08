@@ -7,7 +7,8 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource/jetbrains-mono/latin-500.css'
 import { AudioPanel, usePiano } from './components/controls'
 import { Keyboard, PlaybackTools, ScalePanel } from './components/scale-lab'
-import { History, Training } from './components/training'
+import { Training } from './components/training'
+import { History } from './components/history'
 import { useLearning } from './store'
 import './style.css'
 
@@ -26,10 +27,10 @@ function App() {
   const refresh = useLearning(state => state.refresh)
   useEffect(() => {
     void refresh()
-    const navigate = () => setPage(readPage())
+    const navigate = () => { audio.stop(); setPage(readPage()) }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
-  }, [refresh])
+  }, [refresh, audio.stop])
   const selected = pages.find(item => item.id === page)!
   return <div className="shell">
     <a className="skip" href="#main">Pular para o conteúdo</a>
@@ -58,7 +59,7 @@ function App() {
           <PlaybackTools audio={audio}/>
         </> : <>
           <section className="page-heading"><h1>{page === 'training' ? 'Exercícios de percepção' : 'Seu progresso'}</h1>
-            <p>{page === 'training' ? 'Pratique notas e intervalos com o piano.' : 'Acompanhe suas tentativas neste dispositivo.'}</p></section>
+            <p>{page === 'training' ? 'Pratique percepção tonal, intervalos, memória, cromatismo e harmonia.' : 'Acompanhe suas tentativas neste dispositivo.'}</p></section>
           {page === 'training' ? <><Training audio={audio}/><div className="training-audio"><AudioPanel audio={audio}/></div></> : <History/>}
         </>}
         <footer className="footer"><span>Tonalys · Ouça. Compreenda. Crie.</span><a href="piano/CREDITOS.txt">Créditos do piano</a></footer>

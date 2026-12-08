@@ -7,6 +7,11 @@ export interface Attempt {
   expected: string
   correct: boolean
   replays: number
+  modality?: string
+  settings?: Record<string, unknown>
+  durationMs?: number
+  playedNotes?: number[]
+  expectedNotes?: number[]
 }
 export interface Session { id: string; startedAt: number }
 

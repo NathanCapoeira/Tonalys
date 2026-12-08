@@ -5,6 +5,7 @@ export interface AudioEvent {
   readonly offset: number
   readonly duration: number
   readonly velocity: number
+  readonly releaseWithinDuration?: boolean
 }
 
 export function sequence(notes: readonly number[], { step = 0.42, duration = 0.36, velocity = 0.72, together = false } = {}): AudioEvent[] {
@@ -36,4 +37,15 @@ export function scheduleAudio(output: PianoOutput, events: readonly AudioEvent[]
     output.cancel()
     throw error
   }
+}
+
+export type PerformancePhase = 'playingScale' | 'playingTonic' | 'playingMystery' | 'playingComparison'
+export interface PerformanceEvent extends AudioEvent {
+  readonly phase: PerformancePhase
+}
+
+export function planFrame<T extends AudioEvent>(events: readonly T[], elapsed: number) {
+  const active = events.filter(event => elapsed >= event.offset && elapsed < event.offset + event.duration)
+  const end = Math.max(...events.map(event => event.offset + event.duration))
+  return { active, done: elapsed >= end }
 }

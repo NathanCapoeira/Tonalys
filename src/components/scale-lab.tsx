@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, AudioLines, Layers3, Music2, Piano, Play } from 'lucide-react'
-import { buildScale, isPianoNote, midiToNote, parseNote, pitchClasses, scales, tonics, transpose, type ScaleName } from '../engines/music'
+import { ArrowDownRight, ArrowUpRight, AudioLines, Layers3, Music2, Play } from 'lucide-react'
+import { buildScale, isPianoNote, parseNote, pitchClasses, scales, tonics, transpose, type ScaleName } from '../engines/music'
 import { intervalOptions, type IntervalName } from '../engines/exercises'
 import { sequence } from '../engines/audio-plan'
 import { Select, type PianoControls } from './controls'
+import { PianoKeyboard } from './keyboard'
 
 const pretty = (note: string) => note.replaceAll('#', '♯').replaceAll('b', '♭')
 
@@ -42,26 +43,7 @@ export function ScalePanel({ audio }: { audio: PianoControls }) {
 }
 
 export function Keyboard({ audio }: { audio: PianoControls }) {
-  const [octave, setOctave] = useState(4)
-  const first = octave === 0 ? 21 : (octave + 1) * 12
-  const last = Math.min(108, (octave + 2) * 12)
-  const notes = Array.from({ length: last - first + 1 }, (_, index) => midiToNote(first + index))
-  const white = notes.filter(note => !note.pitchClass.includes('#'))
-  const black = notes.filter(note => note.pitchClass.includes('#'))
-  return <section className="panel keyboard-panel" aria-labelledby="keyboard-heading">
-    <div className="panel-heading split"><span className="icon-tile"><Piano size={20}/></span><div>
-      <h2 id="keyboard-heading">Teclado virtual</h2><p>Toque as teclas para ouvir a altura de cada nota.</p>
-    </div><Select label="Oitava do teclado" value={octave} change={value => setOctave(+value)}>
-      {Array.from({ length: 9 }, (_, value) => <option key={value} value={value}>Oitava {value}</option>)}
-    </Select></div>
-    <div className="keyboard" role="group" aria-label="Teclas do piano">
-      {white.map(note => <button key={note.midi} aria-label={`Tecla ${note.name}`} className={`key white ${audio.active.includes(note.midi) ? 'lit' : ''}`}
-        onClick={() => void audio.note(note.midi)}><span>{note.name}</span></button>)}
-      {black.map(note => <button key={note.midi} aria-label={`Tecla ${note.name}`} className={`key black ${audio.active.includes(note.midi) ? 'lit' : ''}`}
-        style={{ left: `${white.filter(key => key.midi < note.midi).length / white.length * 100}%`, width: `${58 / white.length}%` }}
-        onClick={() => void audio.note(note.midi)}/>)}
-    </div>
-  </section>
+  return <PianoKeyboard active={audio.active} onNote={midi => void audio.note(midi)}/>
 }
 
 const chords = { 'Maior': ['1P', '3M', '5P'], 'Menor': ['1P', '3m', '5P'], 'Diminuto': ['1P', '3m', '5d'], 'Dominante com sétima': ['1P', '3M', '5P', '7m'] }

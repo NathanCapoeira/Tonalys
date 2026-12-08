@@ -1,33 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-type Voice = { time: number; rate: number; peak: number }
-declare global {
-  interface Window { observedVoices: Voice[]; observedStops: number[] }
-}
-
-async function observeAudio(page: Page) {
-  await page.addInitScript(() => {
-    window.observedVoices = []
-    window.observedStops = []
-    const instrumentVoices = new WeakSet<AudioBufferSourceNode>()
-    const { start, stop } = AudioBufferSourceNode.prototype
-    AudioBufferSourceNode.prototype.start = function (time = 0, offset = 0, duration?: number) {
-      // Ignore the short compatibility probes made by Tone's Web Audio adapter.
-      if (this.buffer && this.buffer.duration > 0.3) {
-        const samples = this.buffer.getChannelData(0).subarray(0, 16000)
-        const peak = samples.reduce((maximum, sample) => Math.max(maximum, Math.abs(sample)), 0)
-        instrumentVoices.add(this)
-        window.observedVoices.push({ time, rate: this.playbackRate.value, peak })
-      }
-      if (duration === undefined) start.call(this, time, offset)
-      else start.call(this, time, offset, duration)
-    }
-    AudioBufferSourceNode.prototype.stop = function (time = 0) {
-      if (instrumentVoices.has(this)) window.observedStops.push(time)
-      stop.call(this, time)
-    }
-  })
-}
+import { observeAudio } from './audio-observer'
 
 test('calcula grafia, toca acordes reais simultâneos e cancela vozes', async ({ page }) => {
   await observeAudio(page)
@@ -55,9 +28,9 @@ test('gera, reproduz, corrige e preserva tentativa após recarregar', async ({ p
   const choices = page.getByRole('group', { name: 'Respostas' })
   await expect(choices.getByRole('button').first()).toBeDisabled()
   await page.getByRole('button', { name: 'Ouvir pergunta' }).click()
-  await expect(choices.getByRole('button').first()).toBeEnabled()
+  await expect(choices.getByRole('button').first()).toBeEnabled({ timeout: 9000 })
   await page.getByRole('button', { name: 'Repetir pergunta' }).click()
-  await expect.poll(() => page.evaluate(() => window.observedVoices.length)).toBe(2)
+  await expect.poll(() => page.evaluate(() => window.observedVoices.length)).toBe(22)
   await choices.getByRole('button').first().click()
   await expect(page.getByRole('button', { name: 'Ouvir resposta correta' })).toBeVisible()
   await page.getByRole('link', { name: 'Histórico' }).click()
@@ -103,6 +76,7 @@ test('exercita intervalos harmônicos e compara a alternativa escolhida', async 
   await observeAudio(page)
   await page.goto('/#training')
   await page.getByLabel('Modalidade').selectOption('interval')
+  await page.getByText('Configurações de reconhecimento de intervalos', { exact: true }).click()
   await page.getByLabel('Nota inicial').fill('C4')
   await page.getByLabel('Direção').selectOption('harmonic')
   const options = page.getByRole('group', { name: 'Intervalos possíveis' }).getByRole('checkbox')

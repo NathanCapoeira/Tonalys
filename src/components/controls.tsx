@@ -1,7 +1,7 @@
 import { ChevronDown, AudioLines, CircleAlert, CircleCheck, LoaderCircle, Volume2, Square } from 'lucide-react'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { pianoEngine } from '../engines/piano'
-import { sequence, type AudioEvent } from '../engines/audio-plan'
+import { planFrame, sequence, type AudioEvent } from '../engines/audio-plan'
 
 export function Select({ label, value, change, children }: {
   label: string; value: string | number; change(value: string): void; children: ReactNode
@@ -17,22 +17,51 @@ export function usePiano() {
   const [volume, setVolume] = useState(65)
   const [error, setError] = useState('')
   const [active, setActive] = useState<number[]>([])
-  async function play(events: readonly AudioEvent[]) {
+  const request = useRef(0)
+  const stop = useCallback(() => {
+    request.current++
+    pianoEngine.stop()
+    setActive([])
+  }, [])
+
+  async function play<T extends AudioEvent>(events: readonly T[], options?: {
+    visible?(event: T): boolean
+    onFrame?(elapsed: number): void
+  }): Promise<'finished' | 'cancelled' | 'error'> {
+    stop()
+    const id = request.current
     setError('')
     try {
-      const played = await pianoEngine.play(events)
-      if (played) setActive([...events[0].notes])
-      return played
+      const playback = await pianoEngine.play(events)
+      if (!playback || id !== request.current) return 'cancelled'
+      return await new Promise(resolve => {
+        let previous = ''
+        const frame = () => {
+          if (id !== request.current || !playback.isCurrent()) { resolve('cancelled'); return }
+          const elapsed = playback.elapsed()
+          const { active, done } = planFrame(events, elapsed)
+          const notes = [...new Set(active.filter(event => options?.visible?.(event) ?? true).flatMap(event => event.notes))]
+          const fingerprint = notes.join(',')
+          if (fingerprint !== previous) {
+            previous = fingerprint
+            setActive(notes)
+          }
+          options?.onFrame?.(elapsed)
+          if (done) resolve('finished')
+          else requestAnimationFrame(frame)
+        }
+        frame()
+      })
     } catch {
+      if (id !== request.current) return 'cancelled'
       setActive([])
       setError('Falha ao carregar ou reproduzir o piano. Tente novamente.')
-      return false
+      return 'error'
     }
   }
   return {
-    status, volume, error, active, play,
+    status, volume, error, active, play, stop,
     note: (midi: number) => play(sequence([midi])),
-    stop: () => { pianoEngine.stop(); setActive([]) },
     changeVolume: (level: number) => { pianoEngine.setVolume(level / 100); setVolume(level) },
     async prepare() {
       setError('')
