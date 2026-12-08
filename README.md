@@ -70,3 +70,14 @@ Na Nota misteriosa, o protocolo padrão toca a escala com a tônica superior, es
 - O histórico mantém o IndexedDB na versão 1. Tentativas novas acrescentam campos opcionais para modalidade, configurações, duração em milissegundos e alturas. O identificador da questão impede registros duplicados. Um teste abre um banco com dados da Fase 01 e verifica a leitura junto aos novos campos.
 
 A memória melódica avalia ordem e altura. As tríades usam posição fundamental. A sincronização visual depende da taxa de atualização da tela e foi exercitada no Chromium automatizado. A PWA mantém amostras e aplicação disponíveis após o precache. Os testes em Chromium com viewport estreito não equivalem à validação em aparelhos físicos.
+
+## Publicar na Netlify
+
+1. Na Netlify, abra **Add new project → Import an existing project** e escolha **GitHub**.
+2. Autorize o acesso a `NathanCapoeira/Tonalys` e selecione esse repositório. Use `main` como branch de produção.
+3. Mantenha o diretório base na raiz do repositório. O `netlify.toml` define Node.js 24, o comando `npm run build` e a pasta de publicação `dist`. O Tonalys não exige variáveis de ambiente adicionais.
+4. Clique em **Deploy**. Depois do primeiro deploy, novos pushes para `main` disparam builds de produção. Abra o domínio HTTPS gerado e teste **Ativar áudio** no laboratório.
+
+As telas usam fragmentos de URL, por exemplo `/#training`. O navegador solicita apenas `/`, então nenhum redirecionamento SPA é necessário. As amostras de `public/piano/` são publicadas em `/piano/` e carregadas da mesma origem. Uma amostra ausente deve retornar HTTP 404.
+
+Na primeira visita com rede, aguarde a instalação do service worker antes de testar offline. O Workbox inclui HTML, manifesto, fontes, código e amostras no precache e usa revisões de conteúdo para atualizar arquivos com URL fixa. A Netlify exige revalidação do HTML, do script do service worker, do manifesto e dos arquivos de piano. Os arquivos com hash em `/assets/` podem ficar no cache HTTP por um ano. Quando o navegador detecta e ativa um novo service worker, a estratégia `autoUpdate` mantém o precache da versão atual. Para conferir uma atualização publicada, reabra o site online, aguarde a atualização e recarregue a página antes de testar offline novamente.
