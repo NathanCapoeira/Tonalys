@@ -1,0 +1,10 @@
+Salamander Grand Piano — Alexander Holm
+Piano acústico Yamaha C5. Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+
+Origem: conjunto Salamander da coleção Tone.js, revisão efd8296360f9526e379bfbe5c1698ff54d6a1d34.
+https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander
+
+O Tonalys redistribui as 30 amostras MP3 desse conjunto sem alterar os arquivos.
+O motor aplica transposição, ganho e envelope na reprodução.
+UPSTREAM.txt preserva o aviso original da coleção. LICENSE.txt contém o texto legal.
